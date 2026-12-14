@@ -2,24 +2,46 @@ package logger
 
 import (
 	"log"
+	"os"
+	"sync"
 )
 
-// Prints the formatted log, taking both a message (string) and optionally
-// an error as inputs.
+var (
+	mu            sync.RWMutex
+	defaultOutput = log.Writer()
+)
+
+// Print writes a log message, and an optional error, when debug is enabled.
 func Print(message string, err error) {
-	if debug {
-		log.Printf(applicationName+" | LOG: %v\n", message)
-		if err != nil {
-			log.Printf(applicationName+" | ERROR: %v\n", err)
-		}
+	mu.RLock()
+	defer mu.RUnlock()
+
+	if !debug {
+		return
+	}
+
+	name := applicationName
+	log.Printf("%s | LOG: %v", name, message)
+	if err != nil {
+		log.Printf("%s | ERROR: %v", name, err)
 	}
 }
 
-// Prints the fatal error and exits the application. Takes both the message and
-// optionally an error as inputs.
+// Fatal writes the fatal message and optional error, then exits the application.
+// It always writes to the default output, also when debug is off and Print is silenced.
 func Fatal(message string, err error) {
-	log.Fatalf(applicationName+" | FATAL: %v\n", message)
-	if err != nil {
-		log.Fatalf(applicationName+" | ERROR: %v\n", err)
+	mu.RLock()
+	name := applicationName
+	out := log.Writer()
+	if !debug {
+		out = defaultOutput
 	}
+	mu.RUnlock()
+
+	l := log.New(out, "", log.LstdFlags)
+	l.Printf("%s | FATAL: %v", name, message)
+	if err != nil {
+		l.Printf("%s | ERROR: %v", name, err)
+	}
+	os.Exit(1)
 }

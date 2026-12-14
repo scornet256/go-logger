@@ -2,13 +2,19 @@ package logger
 
 var applicationName = "MyApp"
 
-// Sets the application name prefix used in the logoutput. Example:
+// SetAppName sets the application name prefix used in the log output. Example:
 // <applicationName> | ...
 func SetAppName(name string) {
+	mu.Lock()
+	defer mu.Unlock()
+
 	applicationName = name
 }
 
-// Returns the logging prefix name as string.
+// GetAppName returns the application name prefix as a string.
 func GetAppName() string {
+	mu.RLock()
+	defer mu.RUnlock()
+
 	return applicationName
 }

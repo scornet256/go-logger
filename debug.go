@@ -7,15 +7,23 @@ import (
 
 var debug bool
 
-// Enables debug logger if set to true. Default is false.
+// SetDebug enables the logger when set to true. Default is false.
 func SetDebug(debugSetting bool) {
+	mu.Lock()
+	defer mu.Unlock()
+
 	debug = debugSetting
-	if !debug {
+	if debug {
+		log.SetOutput(defaultOutput)
+	} else {
 		log.SetOutput(io.Discard)
 	}
 }
 
-// Returns the current debug value as a boolean.
+// GetDebug returns the current debug setting.
 func GetDebug() bool {
+	mu.RLock()
+	defer mu.RUnlock()
+
 	return debug
 }
