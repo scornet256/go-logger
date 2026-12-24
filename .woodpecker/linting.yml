@@ -1,14 +1,38 @@
 ---
-when:
-  - event: "push"
-    branch: "main"
-  - event: "manual"
 
 steps:
 
-  # gitleaks
   - name: "gitleaks"
     # renovate: datasource=github-releases depName=gitleaks/gitleaks
     image: "cr.simoncor.net/ghcr/gitleaks/gitleaks:v8.30.1"
     commands:
       - "gitleaks detect --source . --verbose --redact"
+    when:
+      - event:
+          - "push"
+          - "pull_request"
+          - "tag"
+
+  - name: "linting"
+    image: "cr.simoncor.net/dockerhub/golangci/golangci-lint:v2.16.0-alpine"
+    depends_on:
+      - "gitleaks"
+    commands:
+      - "golangci-lint run"
+    when:
+      - event:
+          - "push"
+          - "pull_request"
+          - "tag"
+
+  - name: "testing"
+    image: "cr.simoncor.net/go-build:latest"
+    depends_on:
+      - "linting"
+    commands:
+      - "go test ./..."
+    when:
+      - event:
+          - "push"
+          - "pull_request"
+          - "tag"
